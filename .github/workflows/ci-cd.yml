@@ -32,7 +32,9 @@ jobs:
 
 
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
+        with:
+          lfs: true
 
 
       - name: Setup Python
