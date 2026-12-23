@@ -9,7 +9,7 @@ app = FastAPI(title="California House Price Prediction API")
 
 
 # Load the saved model and scaler
-with open("best_housing_model.pkl", "rb") as f:
+with open("model.pkl", "rb") as f:
     model = pickle.load(f)
 
 
