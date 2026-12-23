@@ -1,5 +1,5 @@
 import pickle
-import pandas as pd
+import numpy as np
 from fastapi import FastAPI
 from pydantic import BaseModel
 
@@ -11,6 +11,10 @@ app = FastAPI(title="California House Price Prediction API")
 # Load the saved model and scaler
 with open("model.pkl", "rb") as f:
     model = pickle.load(f)
+
+
+with open("scaler (1).pkl", "rb") as f:
+    scaler = pickle.load(f)
 
 
 # Define input schema matching your form inputs
@@ -33,8 +37,37 @@ def home():
 
 @app.post("/predict")
 def predict_price(data: HouseFeatures):
-    features = pd.DataFrame([data.model_dump()])
-    prediction = model.predict(features)[0]
+    # One-hot encode ocean_proximity to match drop_first=True column order:
+    # ['ocean_proximity_INLAND', 'ocean_proximity_ISLAND', 'ocean_proximity_NEAR BAY', 'ocean_proximity_NEAR OCEAN']
+    inland = 1 if data.ocean_proximity == "INLAND" else 0
+    island = 1 if data.ocean_proximity == "ISLAND" else 0
+    near_bay = 1 if data.ocean_proximity == "NEAR BAY" else 0
+    near_ocean = 1 if data.ocean_proximity == "NEAR OCEAN" else 0
+
+
+    # Arrange features in the EXACT order used during training
+    features = np.array([[
+        data.longitude,
+        data.latitude,
+        data.housing_median_age,
+        data.total_rooms,
+        data.total_bedrooms,
+        data.population,
+        data.households,
+        data.median_income,
+        inland,
+        island,
+        near_bay,
+        near_ocean
+    ]])
+
+
+    # Scale features using the saved scaler
+    features_scaled = scaler.transform(features)
+
+
+    # Make prediction
+    prediction = model.predict(features_scaled)[0]
 
 
     return {
